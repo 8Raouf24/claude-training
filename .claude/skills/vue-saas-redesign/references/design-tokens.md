@@ -6,7 +6,8 @@ How to use `assets/tokens.css` and what the shared surfaces should look like aft
 
 1. Collect the colors the app already uses (grep for `#` hex values and `rgb(` in the global stylesheet and a couple of views). Count them; the most frequent neutrals are the gray scale, the most frequent saturated color is the primary.
 2. Put those values into the token file. If the app uses Tailwind-like slate grays, the defaults are already right.
-3. If the project docs name a palette (e.g. "Colors: Slate #0f172a, #64748b, #e2e8f0; status green/blue/yellow/red"), those are the values. Don't introduce a new accent.
+3. Set `--content-max-width` on purpose. Data-heavy pages usually want more width than the default 1440px, and the sidebar now takes up to 240px of it.
+4. If the project docs name a palette (e.g. "Colors: Slate #0f172a, #64748b, #e2e8f0; status green/blue/yellow/red"), those are the values. Don't introduce a new accent.
 
 ## Rules for using the scale
 
@@ -47,7 +48,7 @@ Apply these to the **existing** global class names the app uses (`.card`, `.stat
 ```
 
 ### Stat / KPI card
-Label `--text-xs` uppercase or `--text-sm` muted, value `--text-3xl` bold with `font-variant-numeric: tabular-nums`, optional delta as a small badge. Use a grid of `repeat(auto-fit, minmax(220px, 1fr))` with `gap: var(--space-5)`.
+Label `--text-xs` uppercase or `--text-sm` muted, value `--text-3xl` bold with `font-variant-numeric: tabular-nums`, optional delta as a small badge. Use a grid of `repeat(auto-fit, minmax(180px, 1fr))` with `gap: var(--space-5)`. 220px looks fine on desktop but leaves one card per row on tablets once the sidebar takes its share.
 
 ### Table
 ```css
@@ -72,7 +73,7 @@ Height 36px (`padding: var(--space-2) var(--space-4)`), `--radius-md`, `--text-s
 - all: `:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }`, `:disabled { opacity: .5; cursor: not-allowed; }`
 
 ### Badges / status pills
-`--text-xs` medium, `padding: 2px var(--space-2)`, `--radius-full`, soft background + strong text from the same status pair (`--color-success-soft` / `--color-success`, etc.).
+`--text-xs` medium, `padding: 2px var(--space-2)`, `--radius-full`, soft background + strong text from the same status pair (`--color-success-soft` / `--color-success`, etc.). For warnings use `--color-warning-text` on `--color-warning-soft`: the yellow `--color-warning` fails contrast as text.
 
 ### Inputs and selects
 Height 36px, `1px solid var(--color-border-strong)`, `--radius-md`, `--text-sm`; focus: border `--color-primary` + `box-shadow: 0 0 0 3px var(--color-focus-ring)`.
