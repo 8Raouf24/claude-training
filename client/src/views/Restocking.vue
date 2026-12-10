@@ -75,7 +75,7 @@
           <button
             type="button"
             class="place-order-btn"
-            :disabled="items.length === 0 || submitting || refreshing || pendingBudget"
+            :disabled="items.length === 0 || submitting || refreshing || pendingBudget || placedOrderNumber"
             @click="placeOrder"
           >
             {{ submitting ? t('restocking.placing') : t('restocking.placeOrder') }}
@@ -117,7 +117,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
@@ -183,6 +183,10 @@ export default {
     }
 
     const onBudgetChange = () => {
+      // Runs before v-model assigns, so clamp after the next tick to make the input show the clamped value
+      nextTick(() => {
+        if (typeof budget.value === 'number' && budget.value < 0) budget.value = 0
+      })
       placedOrderNumber.value = null
       orderError.value = null
       if (debounceTimer) clearTimeout(debounceTimer)
@@ -209,7 +213,7 @@ export default {
     }
 
     const placeOrder = async () => {
-      if (items.value.length === 0 || submitting.value || refreshing.value || pendingBudget.value) return
+      if (items.value.length === 0 || submitting.value || refreshing.value || pendingBudget.value || placedOrderNumber.value) return
       submitting.value = true
       orderError.value = null
       placedOrderNumber.value = null
@@ -375,6 +379,7 @@ export default {
 .restock-table {
   table-layout: fixed;
   width: 100%;
+  min-width: 900px;
 }
 
 .col-sku {
