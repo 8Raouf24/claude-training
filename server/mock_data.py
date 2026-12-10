@@ -35,5 +35,15 @@ recent_transactions = load_json_file('transactions.json')
 # Load purchase orders
 purchase_orders = load_json_file('purchase_orders.json')
 
+# Load submitted restocking orders (written back to disk on each new order)
+SUBMITTED_ORDERS_FILE = os.path.join(DATA_DIR, 'submitted_orders.json')
+submitted_orders = load_json_file('submitted_orders.json')
+
+def save_json_file(filepath, data):
+    """Write data to a JSON file"""
+    with open(filepath, 'w') as f:
+        json.dump(data, f, indent=2)
+        f.write('\n')
+
 # All data is now loaded from JSON files in the data/ directory
 # This allows for easier maintenance and updates of the sample data
