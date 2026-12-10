@@ -10,47 +10,50 @@ tests/
 ├── backend/            # Backend API tests
 │   ├── conftest.py     # Test fixtures and configuration
 │   ├── test_inventory.py      # Inventory endpoint tests (10 tests)
-│   ├── test_orders.py         # Orders endpoint tests (15 tests)
+│   ├── test_orders.py         # Orders endpoint tests (16 tests)
 │   ├── test_dashboard.py      # Dashboard endpoint tests (13 tests)
-│   └── test_misc_endpoints.py # Demand, backlog, spending tests (13 tests)
+│   ├── test_misc_endpoints.py # Demand, backlog, spending tests (17 tests)
+│   └── test_restock.py        # Restocking tests (22 tests)
 └── README.md           # This file
 ```
 
 ## Running Tests
 
+`tests/` has no `pyproject.toml`; pytest and httpx are dev dependencies of the server project, so every command passes `--project ../server`. A bare `uv run --project ../server pytest` here does not use the server's environment.
+
 ### Run all tests
 ```bash
 cd tests
-uv run pytest -v
+uv run --project ../server pytest -v
 ```
 
 ### Run specific test file
 ```bash
 cd tests
-uv run pytest backend/test_inventory.py -v
+uv run --project ../server pytest backend/test_inventory.py -v
 ```
 
 ### Run specific test class
 ```bash
 cd tests
-uv run pytest backend/test_inventory.py::TestInventoryEndpoints -v
+uv run --project ../server pytest backend/test_inventory.py::TestInventoryEndpoints -v
 ```
 
 ### Run specific test
 ```bash
 cd tests
-uv run pytest backend/test_inventory.py::TestInventoryEndpoints::test_get_all_inventory -v
+uv run --project ../server pytest backend/test_inventory.py::TestInventoryEndpoints::test_get_all_inventory -v
 ```
 
 ### Run with coverage (requires pytest-cov)
 ```bash
 cd tests
-uv run pytest --cov=../server --cov-report=html
+uv run --project ../server pytest --cov=../server --cov-report=html
 ```
 
 ## Test Coverage
 
-**Total: 51 tests** covering all API endpoints:
+**Total: 78 tests** covering all API endpoints:
 
 ### Inventory Endpoints (10 tests)
 - ✓ Get all inventory items
@@ -62,11 +65,13 @@ uv run pytest --cov=../server --cov-report=html
 - ✓ Validate field structure
 - ✓ Validate data types
 
-### Orders Endpoints (15 tests)
+### Orders Endpoints (16 tests)
 - ✓ Get all orders
+- ✓ `all` on every filter equals no filter
 - ✓ Filter by warehouse, category, status
-- ✓ Filter by month and quarter
+- ✓ Filter by month and quarter; a quarter equals the sum of its months
 - ✓ Multiple filter combinations
+- ✓ Unknown warehouse returns an empty list
 - ✓ Get specific order by ID
 - ✓ Handle non-existent orders (404)
 - ✓ Validate order items structure
@@ -84,11 +89,13 @@ uv run pytest --cov=../server --cov-report=html
   - Low stock items calculation
   - Total inventory value calculation
 
-### Miscellaneous Endpoints (13 tests)
-- **Demand Forecasts (3 tests)**
+### Miscellaneous Endpoints (17 tests)
+- **Demand Forecasts (5 tests)**
   - ✓ Get demand forecasts
   - ✓ Validate trend values
   - ✓ Validate non-negative values
+  - ✓ Stable items have small changes
+  - ✓ Newer forecast items are present
 
 - **Backlog Items (4 tests)**
   - ✓ Get backlog items
@@ -96,15 +103,23 @@ uv run pytest --cov=../server --cov-report=html
   - ✓ Validate quantity logic
   - ✓ Validate days delayed
 
-- **Spending Data (4 tests)**
+- **Spending Data (6 tests)**
   - ✓ Get spending summary
   - ✓ Get monthly spending
+  - ✓ Monthly spending has every cost category
+  - ✓ Monthly spending varies month to month
   - ✓ Get category spending
   - ✓ Get recent transactions
 
 - **Root Endpoint (2 tests)**
   - ✓ API info endpoint
   - ✓ Validate response structure
+
+### Restocking (22 tests, `test_restock.py`)
+Orders are written to a temporary file, so running the tests never touches `server/data/submitted_orders.json`.
+- **Recommendations (`GET /api/restock/recommendations`)**: structure, zero and large budgets, total stays within budget, increasing-trend items first, negative or missing budget rejected
+- **Restock orders (`POST`/`GET /api/restock-orders`)**: empty list at start, create an order, lead time is the slowest item's, order listed and saved, invalid orders rejected (empty, unknown SKU, bad quantity, duplicate SKU, over budget)
+- **Demand forecasts**: every item has `unit_cost` and `lead_time_days`
 
 ## Test Features
 
@@ -150,7 +165,7 @@ To integrate with CI/CD pipelines:
 - name: Run API Tests
   run: |
     cd tests
-    uv run pytest -v --tb=short
+    uv run --project ../server pytest -v --tb=short
 ```
 
 ## Notes
