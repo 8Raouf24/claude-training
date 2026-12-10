@@ -375,8 +375,8 @@ assert abs(calculated - expected) < 0.01
 - Circuit Boards
 - Sensors
 - Power Supplies
-- Connectors
-- Mechanical Components
+- Actuators
+- Controllers
 
 ### Order Statuses
 - Delivered
@@ -404,24 +404,25 @@ assert abs(calculated - expected) < 0.01
 
 ## Running Tests
 
+Run from `tests/` and always pass `--project ../server`: `tests/` has no `pyproject.toml`, and pytest/httpx are dev dependencies of the server project. A bare `pytest` or `uv run pytest` won't use that environment.
+
 ```bash
+cd tests
+
 # Run all backend tests
-pytest tests/backend/
+uv run --project ../server pytest
 
 # Run specific test file
-pytest tests/backend/test_orders.py
+uv run --project ../server pytest backend/test_orders.py
 
 # Run specific test class
-pytest tests/backend/test_orders.py::TestOrdersEndpoints
+uv run --project ../server pytest backend/test_orders.py::TestOrdersEndpoints
 
 # Run specific test method
-pytest tests/backend/test_orders.py::TestOrdersEndpoints::test_get_all_orders
+uv run --project ../server pytest backend/test_orders.py::TestOrdersEndpoints::test_get_all_orders
 
-# Run with verbose output
-pytest tests/backend/ -v
-
-# Run with coverage
-pytest tests/backend/ --cov=server
+# Run with coverage (requires pytest-cov)
+uv run --project ../server pytest --cov=../server
 ```
 
 ## Example: Complete Test File Template

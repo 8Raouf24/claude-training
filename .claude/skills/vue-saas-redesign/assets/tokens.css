@@ -28,6 +28,7 @@
   --color-info-soft: #dbeafe;
   --color-warning: #ca8a04;
   --color-warning-soft: #fef9c3;
+  --color-warning-text: #a16207;  /* text on --color-warning-soft; --color-warning is too light for text */
   --color-danger: #dc2626;
   --color-danger-soft: #fee2e2;
 
@@ -77,6 +78,8 @@
   --sidebar-width-collapsed: 64px;
   --sidebar-width: var(--sidebar-width-expanded);
   --topbar-height: 56px;
+  /* Pick deliberately: data-heavy dashboards often want none (or 1600px+), reading-heavy pages ~1200px.
+     Remember the sidebar already takes 240px of the viewport. */
   --content-max-width: 1440px;
   --content-padding-x: var(--space-8);
   --content-padding-y: var(--space-6);

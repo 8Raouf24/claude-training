@@ -75,7 +75,7 @@
           <button
             type="button"
             class="place-order-btn"
-            :disabled="items.length === 0 || submitting || refreshing || pendingBudget"
+            :disabled="items.length === 0 || submitting || refreshing || pendingBudget || placedOrderNumber"
             @click="placeOrder"
           >
             {{ submitting ? t('restocking.placing') : t('restocking.placeOrder') }}
@@ -117,7 +117,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
@@ -183,6 +183,10 @@ export default {
     }
 
     const onBudgetChange = () => {
+      // Runs before v-model assigns, so clamp after the next tick to make the input show the clamped value
+      nextTick(() => {
+        if (typeof budget.value === 'number' && budget.value < 0) budget.value = 0
+      })
       placedOrderNumber.value = null
       orderError.value = null
       if (debounceTimer) clearTimeout(debounceTimer)
@@ -209,7 +213,7 @@ export default {
     }
 
     const placeOrder = async () => {
-      if (items.value.length === 0 || submitting.value || refreshing.value || pendingBudget.value) return
+      if (items.value.length === 0 || submitting.value || refreshing.value || pendingBudget.value || placedOrderNumber.value) return
       submitting.value = true
       orderError.value = null
       placedOrderNumber.value = null
@@ -268,103 +272,103 @@ export default {
 .budget-card {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .budget-label {
-  color: #64748b;
-  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.04em;
 }
 
 .budget-controls {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
 .budget-range {
   flex: 1;
   min-width: 200px;
-  accent-color: #2563eb;
+  accent-color: var(--color-primary);
 }
 
 .budget-number {
   width: 140px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-size: 0.938rem;
-  color: #0f172a;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text);
 }
 
 .budget-number:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .budget-formatted {
   min-width: 120px;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .stat-sub {
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .success-banner {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
-  padding: 1rem;
-  border-radius: 8px;
-  margin: 1rem 0;
-  font-size: 0.938rem;
+  gap: var(--space-4);
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-success);
+  color: var(--color-success);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  margin: var(--space-4) 0;
+  font-size: var(--text-sm);
 }
 
 .success-link {
-  color: #047857;
+  color: var(--color-success);
   font-weight: 600;
 }
 
 .place-order-btn {
-  background: #0f172a;
-  color: white;
+  background: var(--color-text);
+  color: var(--color-text-inverse);
   border: none;
-  border-radius: 6px;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .place-order-btn:hover:not(:disabled) {
-  background: #1e293b;
+  background: var(--color-text-secondary);
 }
 
 .place-order-btn:disabled {
-  background: #94a3b8;
+  background: var(--color-text-muted);
   cursor: not-allowed;
 }
 
 .empty-state {
   text-align: center;
-  padding: 2rem;
-  color: #64748b;
-  font-size: 0.938rem;
+  padding: var(--space-8);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .table-container.refreshing {
@@ -375,6 +379,7 @@ export default {
 .restock-table {
   table-layout: fixed;
   width: 100%;
+  min-width: 900px;
 }
 
 .col-sku {
