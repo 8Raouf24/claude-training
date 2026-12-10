@@ -1,8 +1,10 @@
-from fastapi import FastAPI, HTTPException
+from datetime import datetime, timedelta
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+import mock_data
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, submitted_orders, save_json_file
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -89,6 +91,8 @@ class DemandForecast(BaseModel):
     forecasted_demand: int
     trend: str
     period: str
+    unit_cost: float
+    lead_time_days: int
 
 class BacklogItem(BaseModel):
     id: str
@@ -119,6 +123,54 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+class RestockLine(BaseModel):
+    item_sku: str
+    item_name: str
+    quantity: int
+    unit_cost: float
+    line_total: float
+    lead_time_days: int
+    trend: str
+
+class RestockRecommendation(BaseModel):
+    budget: float
+    items: List[RestockLine]
+    total_cost: float
+    remaining_budget: float
+    lead_time_days: int
+
+class RestockOrderItemRequest(BaseModel):
+    item_sku: str
+    quantity: int
+
+class CreateRestockOrderRequest(BaseModel):
+    budget: float
+    items: List[RestockOrderItemRequest]
+
+class RestockOrder(BaseModel):
+    id: str
+    order_number: str
+    items: List[RestockLine]
+    total_value: float
+    status: str
+    submitted_date: str
+    lead_time_days: int
+    expected_delivery: str
+
+TREND_PRIORITY = {'increasing': 0, 'stable': 1, 'decreasing': 2}
+
+def make_restock_line(forecast: dict, quantity: int) -> dict:
+    """Build a restock line from a forecast, pricing it with the forecast's unit cost"""
+    return {
+        "item_sku": forecast["item_sku"],
+        "item_name": forecast["item_name"],
+        "quantity": quantity,
+        "unit_cost": forecast["unit_cost"],
+        "line_total": round(quantity * forecast["unit_cost"], 2),
+        "lead_time_days": forecast["lead_time_days"],
+        "trend": forecast["trend"]
+    }
 
 # API endpoints
 @app.get("/")
@@ -303,6 +355,86 @@ def get_monthly_trends():
     result = list(months.values())
     result.sort(key=lambda x: x['month'])
     return result
+
+@app.get("/api/restock/recommendations", response_model=RestockRecommendation)
+def get_restock_recommendations(budget: float = Query(...)):
+    """Recommend forecast items to restock within a budget.
+
+    Restock quantity is the forecast gap (forecasted - current demand). Items are ranked
+    increasing trend first, then by gap size, and added whole while they fit the budget.
+    """
+    if budget < 0:
+        raise HTTPException(status_code=400, detail="Budget must be non-negative")
+
+    candidates = [f for f in demand_forecasts if f["forecasted_demand"] > f["current_demand"]]
+    candidates.sort(key=lambda f: (
+        TREND_PRIORITY.get(f["trend"], len(TREND_PRIORITY)),
+        -(f["forecasted_demand"] - f["current_demand"])
+    ))
+
+    items = []
+    remaining = budget
+    for forecast in candidates:
+        line = make_restock_line(forecast, forecast["forecasted_demand"] - forecast["current_demand"])
+        if line["line_total"] <= remaining:
+            items.append(line)
+            remaining -= line["line_total"]
+
+    total_cost = round(sum(line["line_total"] for line in items), 2)
+    return {
+        "budget": budget,
+        "items": items,
+        "total_cost": total_cost,
+        "remaining_budget": round(budget - total_cost, 2),
+        "lead_time_days": max((line["lead_time_days"] for line in items), default=0)
+    }
+
+@app.get("/api/restock-orders", response_model=List[RestockOrder])
+def get_restock_orders():
+    """Get submitted restocking orders, newest first"""
+    return sorted(submitted_orders, key=lambda o: o["submitted_date"], reverse=True)
+
+@app.post("/api/restock-orders", response_model=RestockOrder, status_code=201)
+def create_restock_order(request: CreateRestockOrderRequest):
+    """Submit a restocking order. Prices and lead times come from the demand forecasts."""
+    if not request.items:
+        raise HTTPException(status_code=400, detail="Order must contain at least one item")
+
+    forecasts_by_sku = {f["item_sku"]: f for f in demand_forecasts}
+    skus = [item.item_sku for item in request.items]
+    if len(set(skus)) != len(skus):
+        raise HTTPException(status_code=400, detail="Each SKU may appear only once")
+
+    lines = []
+    for item in request.items:
+        forecast = forecasts_by_sku.get(item.item_sku)
+        if forecast is None:
+            raise HTTPException(status_code=400, detail=f"Unknown SKU: {item.item_sku}")
+        if item.quantity <= 0:
+            raise HTTPException(status_code=400, detail=f"Quantity for {item.item_sku} must be positive")
+        lines.append(make_restock_line(forecast, item.quantity))
+
+    total_value = round(sum(line["line_total"] for line in lines), 2)
+    if total_value > request.budget:
+        raise HTTPException(status_code=400, detail="Order total exceeds budget")
+
+    submitted = datetime.now().replace(microsecond=0)
+    lead_time_days = max(line["lead_time_days"] for line in lines)
+    sequence = len(submitted_orders) + 1
+    order = {
+        "id": f"RST-{sequence}",
+        "order_number": f"RST-{submitted.year}-{sequence:04d}",
+        "items": lines,
+        "total_value": total_value,
+        "status": "Submitted",
+        "submitted_date": submitted.isoformat(),
+        "lead_time_days": lead_time_days,
+        "expected_delivery": (submitted + timedelta(days=lead_time_days)).isoformat()
+    }
+
+    submitted_orders.append(order)
+    save_json_file(mock_data.SUBMITTED_ORDERS_FILE, submitted_orders)
+    return order
 
 if __name__ == "__main__":
     import uvicorn

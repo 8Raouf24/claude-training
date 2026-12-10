@@ -5,6 +5,7 @@ export default {
     inventory: '在庫',
     orders: '注文',
     finance: '財務',
+    restocking: '補充',
     demandForecast: '需要予測',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
@@ -126,6 +127,41 @@ export default {
       status: 'ステータス',
       expectedDelivery: '予定配達日',
       actualDelivery: '実際の配達日'
+    },
+    submittedOrders: {
+      title: '送信済み注文',
+      empty: '送信済みの補充注文はまだありません。',
+      submittedDate: '送信日',
+      leadTime: 'リードタイム',
+      leadTimeDays: '{days}日'
+    }
+  },
+
+  // Restocking
+  restocking: {
+    title: '補充',
+    description: '予算を設定し、需要予測の高い品目を補充します',
+    budget: '予算',
+    budgetLabel: '利用可能な予算',
+    recommendedTotal: '推奨合計',
+    remaining: '残り',
+    itemCount: '品目数',
+    estimatedDelivery: '配達予定',
+    leadTimeDays: '{days}日',
+    recommendations: '推奨品目',
+    noRecommendations: 'この予算に収まる品目はありません。予算を増やしてください。',
+    placeOrder: '注文する',
+    placing: '注文中...',
+    orderPlaced: '注文 {orderNumber} を送信しました。',
+    viewOrders: '注文を表示',
+    table: {
+      sku: 'SKU',
+      item: '品目',
+      trend: 'トレンド',
+      quantity: '数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム'
     }
   },
 
@@ -206,7 +242,8 @@ export default {
     backordered: 'バックオーダー',
     inStock: '在庫あり',
     lowStock: '在庫僅少',
-    adequate: '適量'
+    adequate: '適量',
+    submitted: '送信済み'
   },
 
   // Trends
