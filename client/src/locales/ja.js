@@ -7,6 +7,15 @@ export default {
     finance: '財務',
     restocking: '補充',
     demandForecast: '需要予測',
+    reports: 'レポート',
+    groups: {
+      operations: '運用',
+      planning: '計画',
+      finance: '財務'
+    },
+    mainNavigation: 'メインナビゲーション',
+    collapseSidebar: 'サイドバーを折りたたむ',
+    expandSidebar: 'サイドバーを展開',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },

@@ -77,5 +77,23 @@ Not done:
 - The skill hasn't been applied to `client/` yet.
 - Optional: improve the skill's description so it triggers more reliably.
 
+## Step 6: SaaS redesign with the skill (2026-12-10)
+Branch `redesign-saas-ui`, made from `new_features` after committing Steps 4–5 (`d26d3c0`, `8a617d0`). `new_features` is pushed to the fork. The PR into `main` was dropped for now: the GitHub MCP token reaches GitHub, but creating a PR fails with "Resource not accessible by personal access token". The token probably only has read access to public repos. It is stored in the macOS Keychain (`github-mcp`) and loaded by `~/.zshrc`.
+
+Choices made with AskUserQuestion: use `vue-saas-redesign` (there's no `frontend-design` skill); nav groups Operations (Overview, Inventory, Orders) / Planning (Demand Forecast, Restocking) / Finance (Finance, Reports); shared styles plus a pass through each view.
+
+Done by `vue-expert`, not committed yet:
+- New `AppSidebar.vue`, `AppTopbar.vue`, `NavIcon.vue` and `styles/tokens.css`. `App.vue` is now a grid layout and keeps every task handler, modal and listener.
+- Global page-header, card, KPI, table, badge, `.btn` and `.form-control` styles use the tokens. The views' scoped copies of `.card`, `.stat-card` and `.badge` were removed.
+- 9 new i18n keys in en/ja, including `nav.reports` (it was hardcoded before).
+- Only CSS changed in the views (I checked the diff: no script, template or emit changes).
+- Checked in Playwright on all 7 pages, expanded and collapsed, at phone width and in Japanese. Fixed 3 pages that scrolled sideways at 390px. `npm run build` passes.
+
+Left as is: chart colors on Dashboard and Spending; Demand trend cards; the popup dialog components. Existing bugs noticed but not fixed: `++50.0%` on Demand, the missing `PurchaseOrderModal` on Dashboard, hardcoded English in FilterBar and Reports.
+
+To fix in the skill (from the first run): an Options API + i18n example; a list of the i18n keys the shell needs; the collapsed divider is hidden because `visibility: hidden` also hides its background; the closed drawer can still be focused (needs `inert` or `visibility` and a close button); a step to check for sideways scroll per page, including charts; sticky elements must use `--z-sticky`; remove view styles that re-declare shared class names; a `--color-warning-text` token; KPI grid `minmax(180px,1fr)`.
+
+Responsive sidebar (2026-12-10, done, not committed): at 1280px and up the sidebar is unchanged (manual collapse saved in `sidebar-collapsed`). Below 1280px, phones included, it is always a 64px icon rail with tooltips; the hamburger, drawer, `mobileOpen` and the `nav.openMenu`/`nav.closeMenu` keys were removed. The rail's toggle opens the full 240px sidebar as an overlay (backdrop `--z-overlay`, panel `--z-drawer`, content doesn't move) that closes on navigation, backdrop click, Esc (focus back on the toggle) and widening to 1280px or more; it isn't saved and doesn't change the desktop preference. One `matchMedia('(max-width: 1279px)')` drives it; the 1279px value is repeated in `App.vue` and `AppSidebar.vue` (comment in `tokens.css`). Also fixed Dashboard's two-column grids (`minmax(0,1fr)`), which made Overview scroll 186px sideways at 768px. Verified with Playwright at 1440/1279/1024/768/390, a resize with the overlay open, and Japanese at 390: no sideways scroll on any route at 390, 768 and 1279 (1024 not swept), no new console errors, build passes. Left to do: focus isn't trapped in the overlay; the two detail modals still use `repeat(2, 1fr)`; Reports and the FilterBar tooltip stay English in Japanese; currency formatting differs between pages.
+
 ## Notes
 - Claude Code was started from the parent folder, so this repo's `.claude/` agents, commands and skills and its `.mcp.json` weren't loaded. Start Claude Code from `claude-training/` from now on.

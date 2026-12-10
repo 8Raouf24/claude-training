@@ -7,6 +7,15 @@ export default {
     finance: 'Finance',
     restocking: 'Restocking',
     demandForecast: 'Demand Forecast',
+    reports: 'Reports',
+    groups: {
+      operations: 'Operations',
+      planning: 'Planning',
+      finance: 'Finance'
+    },
+    mainNavigation: 'Main navigation',
+    collapseSidebar: 'Collapse sidebar',
+    expandSidebar: 'Expand sidebar',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
